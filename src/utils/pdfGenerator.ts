@@ -9,6 +9,7 @@ interface DocumentData {
   localEvento: string;
   dataEvento: string;
   formaPagamento: string;
+  informacoesExtrasPagamento?: string;
   telefone: string;
   itens: OrderItem[];
   total: number;
@@ -269,8 +270,26 @@ export const generateClientPDF = async (type: 'orcamento' | 'contrato', data: Do
 
     doc.setFont('times', 'bold');
     doc.setFontSize(10);
-    doc.text(`Forma de Pagamento: ${data.formaPagamento || 'N/A'}`, 14, y);
-    y += 15;
+    if (y > 245) { doc.addPage(); y = 20; }
+    const paymentLines = doc.splitTextToSize(`Forma de Pagamento: ${data.formaPagamento || 'N/A'}`, 182);
+    for (const line of paymentLines) {
+      if (y > 250) { doc.addPage(); y = 20; }
+      doc.text(line, 14, y); y += 5;
+    }
+    const extra = data.informacoesExtrasPagamento?.trim();
+    if (extra) {
+      y += 5;
+      if (y > 240) { doc.addPage(); y = 20; }
+      doc.setFont('times', 'bold');
+      doc.text('Informações extras ao processo de pagamento', 14, y);
+      y += 6;
+      doc.setFont('times', 'normal');
+      for (const line of doc.splitTextToSize(extra, 182)) {
+        if (y > 250) { doc.addPage(); y = 20; }
+        doc.text(line, 14, y); y += 5;
+      }
+    }
+    y += 10;
 
     if (y > 220) {
       doc.addPage();
