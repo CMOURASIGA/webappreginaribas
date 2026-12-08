@@ -61,6 +61,7 @@ export default function App() {
   const [cpfCliente, setCpfCliente] = useState('');
   const [telefone, setTelefone] = useState('');
   const [formaPagamento, setFormaPagamento] = useState('');
+  const [informacoesExtrasPagamento, setInformacoesExtrasPagamento] = useState('');
   const [evento, setEvento] = useState('');
   const [dataEvento, setDataEvento] = useState('');
   const [localEvento, setLocalEvento] = useState('');
@@ -72,13 +73,13 @@ export default function App() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if ((nomeCliente || cpfCliente || telefone || formaPagamento || evento || dataEvento || localEvento || items.some(i => i.productName)) && !window.confirm('Substituir os dados atuais pelo orçamento importado?')) return;
+    if ((nomeCliente || cpfCliente || telefone || formaPagamento || informacoesExtrasPagamento || evento || dataEvento || localEvento || items.some(i => i.productName)) && !window.confirm('Substituir os dados atuais pelo orçamento importado?')) return;
     setImporting(true); setImportMessage(''); setImportError(false);
     try {
       const { importBudget } = await import('./utils/importBudget');
       const result = await importBudget(file);
       setNomeCliente(result.nomeCliente); setCpfCliente(result.cpfCliente);
-      setTelefone(result.telefone); setFormaPagamento(result.formaPagamento);
+      setTelefone(result.telefone); setFormaPagamento(result.formaPagamento); setInformacoesExtrasPagamento('');
       setEvento(result.evento); setDataEvento(result.dataEvento);
       setLocalEvento(result.localEvento); setItems(result.items);
       setImportMessage('Orçamento importado. Revise todos os dados e complete os campos obrigatórios antes de gerar o contrato.' + (result.samePhone ? ' Atenção: telefone do cliente coincide com o contato da empresa no PDF.' : ''));
@@ -195,6 +196,8 @@ export default function App() {
       localEvento,
       dataEvento,
       formaPagamento,
+
+      informacoesExtrasPagamento: tipo === 'contrato' ? informacoesExtrasPagamento.trim() : '',
       telefone,
       itens: items.map(item => ({
         produto: item.productName,
@@ -255,6 +258,8 @@ export default function App() {
         localEvento,
         dataEvento,
         formaPagamento,
+
+        informacoesExtrasPagamento: tipo === 'contrato' ? informacoesExtrasPagamento.trim() : '',
         telefone,
         itens: items,
         total: calculateGrandTotal()
@@ -341,6 +346,11 @@ export default function App() {
             </div>
           </section>
 
+          <section className="bg-[#FAF9F6] p-6 rounded-lg border-l-4 border-[#D4AF37]">
+            <label htmlFor="extras-pagamento" className="block font-bold mb-2 text-[#8B4513]">Informações extras ao processo de pagamento (opcional)</label>
+            <textarea id="extras-pagamento" rows={4} maxLength={2000} value={informacoesExtrasPagamento} onChange={e => setInformacoesExtrasPagamento(e.target.value)} className="w-full p-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#D4AF37]" placeholder="Ex.: 30% na assinatura e o restante em 3 parcelas, com vencimentos acordados." />
+            <p className="text-sm text-gray-600 mt-2">Estas informações serão exibidas apenas no contrato, se preenchidas.</p>
+          </section>
           {/* Dados do Evento */}
           <section className="bg-[#FAF9F6] p-6 rounded-lg border-l-4 border-[#D4AF37]">
             <h3 className="text-lg text-[#8B4513] mb-4 font-bold">🎉 Dados do Evento</h3>
