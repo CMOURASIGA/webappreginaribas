@@ -65,6 +65,28 @@ export default function App() {
   const [dataEvento, setDataEvento] = useState('');
   const [localEvento, setLocalEvento] = useState('');
   
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
+  const [importError, setImportError] = useState(false);
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if ((nomeCliente || cpfCliente || telefone || formaPagamento || evento || dataEvento || localEvento || items.some(i => i.productName)) && !window.confirm('Substituir os dados atuais pelo orçamento importado?')) return;
+    setImporting(true); setImportMessage(''); setImportError(false);
+    try {
+      const { importBudget } = await import('./utils/importBudget');
+      const result = await importBudget(file);
+      setNomeCliente(result.nomeCliente); setCpfCliente(result.cpfCliente);
+      setTelefone(result.telefone); setFormaPagamento(result.formaPagamento);
+      setEvento(result.evento); setDataEvento(result.dataEvento);
+      setLocalEvento(result.localEvento); setItems(result.items);
+      setImportMessage('Orçamento importado. Revise todos os dados e complete os campos obrigatórios antes de gerar o contrato.' + (result.samePhone ? ' Atenção: telefone do cliente coincide com o contato da empresa no PDF.' : ''));
+    } catch (err) {
+      setImportError(true); setImportMessage(err instanceof Error ? err.message : 'Não foi possível importar o PDF.');
+    } finally { setImporting(false); }
+  };
+
   const [showSplash, setShowSplash] = useState(true);
 
   const [items, setItems] = useState<OrderItem[]>([
@@ -162,7 +184,7 @@ export default function App() {
   };
 
   const generateDocument = async (tipo: 'orcamento' | 'contrato') => {
-    if (!validateForm()) return;
+    if (importing || !validateForm()) return;
 
     const total = formatCurrency(calculateGrandTotal());
     
@@ -290,6 +312,12 @@ export default function App() {
 
         <form className="space-y-8" onSubmit={e => e.preventDefault()}>
           
+          <section className="bg-[#FAF9F6] p-4 rounded-lg border-l-4 border-[#D4AF37]">
+            <label htmlFor="budget-pdf" className="block font-bold text-[#8B4513] mb-2">Importar orçamento (PDF)</label>
+            <input id="budget-pdf" type="file" accept=".pdf,application/pdf" onChange={handleImport} disabled={importing} className="w-full text-sm"/>
+            <p className="text-sm mt-2 text-gray-600">Utilize um orçamento gerado pelo sistema para preencher o contrato.</p>
+            <p role="status" className={importError ? 'text-red-700 mt-2' : 'text-[#2F4F4F] mt-2'}>{importing ? 'Importando...' : importMessage}</p>
+          </section>
           {/* Dados do Cliente */}
           <section className="bg-[#FAF9F6] p-6 rounded-lg border-l-4 border-[#D4AF37]">
             <h3 className="text-lg text-[#8B4513] mb-4 font-bold">📋 Dados do Cliente</h3>
@@ -358,6 +386,7 @@ export default function App() {
                           required
                         >
                           <option value="" disabled>Selecione um produto...</option>
+                          {item.productName && !Object.values(productCategories).some(products => products.some(p => p.name === item.productName)) && <option value={item.productName}>{item.productName} (importado)</option>}
                           {Object.entries(productCategories).map(([category, prods]) => (
                             <optgroup key={category} label={category}>
                               {prods.map(p => (
